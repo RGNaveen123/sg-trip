@@ -111,9 +111,11 @@ export const PLACES: Place[] = [
   p('uss', 'Universal Studios Singapore', 'Sentosa Island', 'sights', 1.254, 103.8238, 540,
     'Full-day theme park. Buy dated tickets ahead and be there for rope-drop at opening.',
     'Universal Studios Singapore', { tags: ['ticketed', 'full-day', 'water-rides'], minRecommendedMin: 420 }),
-  p('sea-aquarium', 'S.E.A. Aquarium', 'Sentosa Island', 'sights', 1.2585, 103.8207, 120,
-    'One of the biggest aquariums going. Indoor, cool, works in any weather.',
-    'S.E.A. Aquarium', { tags: ['ticketed', 'indoor', 'rain-proof'] }),
+  // Id kept as sea-aquarium so saved itinerary items and tickets keep pointing
+  // at it; the attraction itself was rebuilt and renamed.
+  p('sea-aquarium', 'Singapore Oceanarium', 'Sentosa Island', 'sights', 1.2585, 103.8207, 180,
+    'The rebuilt and much larger replacement for S.E.A. Aquarium, at Resorts World. Indoor, cool, works in any weather.',
+    'S.E.A. Aquarium', { tags: ['ticketed', 'indoor', 'rain-proof'], minRecommendedMin: 150 }),
   p('luge', 'Skyline Luge Sentosa', 'Sentosa Island', 'sights', 1.2545, 103.818, 90,
     'Gravity go-karts down the hill, chairlift back up. The multi-ride combo is the good value.',
     'Skyline Luge', { tags: ['ticketed', 'active'] }),
@@ -290,6 +292,23 @@ export const PLACES: Place[] = [
   p('jewel', 'Jewel Changi Airport', 'Changi', 'sights', 1.3601, 103.9896, 120,
     'The indoor waterfall, inside the airport. Perfect for the last hours before a flight.',
     'Jewel Changi Airport', { tags: ['free', 'indoor', 'pre-flight'] }),
+
+  // ---------------- Booked for this trip, Dec 2026 ----------------
+  p('capitaspring', 'Sky Garden at CapitaSpring', 'Chinatown & CBD', 'sights', 1.2846, 103.8495, 75,
+    'Free open-air garden on level 51, booked by timed slot. The afternoon window starts 14:30; sources disagree on whether it runs to 18:00 or later, so treat the end time as uncertain.',
+    undefined, { tags: ['free', 'booked', 'photo', 'timed-entry'] }),
+  p('harry-potter', 'Harry Potter: Visions of Magic', 'Sentosa Island', 'sights', 1.256, 103.8203, 90,
+    'Immersive walk-through at WEAVE, level B1 of the Forum, Resorts World. Daily 11:00–22:00, last entry 20:00.',
+    undefined, { tags: ['ticketed', 'indoor', 'rain-proof', 'timed-entry'] }),
+  p('exploria', 'Exploria: A World in Connection', 'Mandai & the North', 'nature', 1.4035, 103.7925, 150,
+    'Mandai\'s newest park. For visits up to 27 Dec 2026 the ticket is sold as "Exploria: A World in Connection"; plain Exploria admission starts 28 Dec.',
+    undefined, { tags: ['ticketed', 'far'] }),
+  p('bts-popup-ngs', 'BTS pop-up · National Gallery', 'Civic District', 'shopping', 1.2903, 103.8515, 90,
+    'BTS THE CITY ARIRANG takeover on the Supreme Court Terrace, 4–31 Dec. Entry by reservation through Weverse; open late, to 22:00, between 11 and 22 Dec.',
+    undefined, { tags: ['booked', 'evening', 'limited-run'] }),
+  p('bts-popup-rws', 'BTS merch pop-up · Resorts World', 'Sentosa Island', 'shopping', 1.2555, 103.8215, 45,
+    'Second merch pop-up, 16–22 Dec, 11:00–22:00, beside the Fan Village. Details were less consistent across sources than the Gallery one — check Weverse.',
+    undefined, { tags: ['limited-run'] }),
 
   // ---------------- Transit anchors ----------------
   p('changi-t3', 'Changi Airport Terminal 3', 'Changi', 'transit', 1.3556, 103.9865, 0,

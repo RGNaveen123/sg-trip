@@ -3,6 +3,7 @@ import { PLACE_BY_ID } from '../data/places'
 import { estimateJourney } from './mrt'
 import {
   addMinutes,
+  formatDuration,
   isAfterLastTrain,
   minutesFor,
   toMinutes,
@@ -13,8 +14,8 @@ import {
 export interface Anchors {
   /** Universal Studios is booked for a specific date. */
   ussDate: string
-  /** Concert date, showtime, and how early Express entry wants you there. */
-  concertDate: string
+  /** Concert nights. The tour plays more than one date on this trip. */
+  concertDates: string[]
   concertStart: string
   concertArriveEarlyMin: number
   concertRunMin: number
@@ -27,8 +28,8 @@ export interface Anchors {
 }
 
 export const DEFAULT_ANCHORS: Anchors = {
-  ussDate: '2026-12-18',
-  concertDate: '2026-12-20',
+  ussDate: '2026-12-16',
+  concertDates: ['2026-12-17', '2026-12-20'],
   concertStart: '19:00',
   concertArriveEarlyMin: 180,
   concertRunMin: 180,
@@ -164,21 +165,25 @@ export function fixedBlocks(
     })
   }
 
-  const concertDay = dayForDate(setup, anchors.concertDate)
-  if (concertDay) {
+  // One locked block per concert night, each with a stable id so tickets and
+  // notes stay attached to the right one.
+  anchors.concertDates.forEach((date, i) => {
+    const concertDay = dayForDate(setup, date)
+    if (!concertDay) return
+    const nth = anchors.concertDates.length > 1 ? ` · night ${i + 1}` : ''
     out.push({
-      id: 'fx-concert',
+      id: i === 0 ? 'fx-concert' : `fx-concert-${i + 1}`,
       day: concertDay,
       start: addMinutes(anchors.concertStart, -anchors.concertArriveEarlyMin),
       durationMin: anchors.concertArriveEarlyMin + anchors.concertRunMin,
-      name: 'Concert · National Stadium',
+      name: `Concert · National Stadium${nth}`,
       placeId: 'national-stadium',
       coords: STADIUM_COORDS,
       locked: true,
       category: 'nightlife',
       notes: `Doors well before the ${formatTime12(anchors.concertStart)} start — arrive ${Math.round(anchors.concertArriveEarlyMin / 60)} hours early for Express entry. Stadium MRT, Circle Line. Bag rules are strict.`,
     })
-  }
+  })
 
   const departTime = timeOf(setup.departISO)
   out.push({
@@ -358,7 +363,7 @@ export interface Warning {
 
 /** A fixed block whose date no longer falls inside the trip. */
 export interface StrandedAnchor {
-  key: 'ussDate' | 'concertDate'
+  key: 'ussDate' | 'concertDates'
   label: string
   date: string
 }
@@ -374,9 +379,12 @@ export function strandedAnchors(setup: TripSetup, anchors: Anchors): StrandedAnc
   if (!dayForDate(setup, anchors.ussDate)) {
     out.push({ key: 'ussDate', label: 'Universal Studios', date: anchors.ussDate })
   }
-  if (!dayForDate(setup, anchors.concertDate)) {
-    out.push({ key: 'concertDate', label: 'The concert', date: anchors.concertDate })
-  }
+  anchors.concertDates.forEach((date, i) => {
+    if (dayForDate(setup, date)) return
+    const label =
+      anchors.concertDates.length > 1 ? `Concert night ${i + 1}` : 'The concert'
+    out.push({ key: 'concertDates', label, date })
+  })
   return out
 }
 
@@ -393,7 +401,10 @@ export function tripWarnings(
   if (anchors) {
     for (const a of strandedAnchors(setup, anchors)) {
       out.push({
-        id: `stranded-${a.key}`,
+        // The date is part of the id: two concert nights can strand at once,
+        // and a shared id would collapse them into one warning and collide as
+        // a React key.
+        id: `stranded-${a.key}-${a.date}`,
         level: 'danger',
         text: `${a.label} is booked for ${a.date}, which is outside these trip dates — so its block has disappeared from the plan. Fix the date in Settings.`,
       })
@@ -429,7 +440,10 @@ export function tripWarnings(
           id: `short-${it.id}`,
           level: 'warn',
           day,
-          text: `${it.name} is down for ${Math.round(it.durationMin / 60)}h — most people need at least ${Math.round(min / 60)}h.`,
+          // formatDuration, not rounded hours: rounding turned "2h 45m vs 3h"
+          // into "down for 3h — most people need at least 3h", which reads as
+          // a contradiction and makes the warning look broken.
+          text: `${it.name} is down for ${formatDuration(it.durationMin)} — most people need at least ${formatDuration(min)}.`,
         })
       }
     }

@@ -20,6 +20,7 @@ import { useAi, useFx } from '../lib/hooks'
 import { dateForDay, dayCount, formatDayLabel, ymd } from '../lib/trip'
 import { BudgetDeclined, parseReceiptReply, RECEIPT_SYSTEM, TIER_LABEL } from '../lib/ai'
 import { buildLedger, formatSgd, settle, toMoney } from '../lib/settle'
+import { Converter } from '../components/Converter'
 import type { Expense, ExpenseCategory, ExpenseFor } from '../lib/types'
 
 const CATS: { value: ExpenseCategory; label: string; color: string }[] = [
@@ -127,6 +128,10 @@ export function Money({ toast, goSettings }: { toast: (t: string) => void; goSet
           </div>
         </div>
       )}
+
+      <div className="mt-3">
+        <Converter />
+      </div>
 
       {expenses.length > 0 && (
         <SettleUp ledger={ledger} transfers={transfers} goSettings={goSettings} />

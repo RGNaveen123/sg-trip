@@ -338,9 +338,11 @@ export const useTrip = create<State>()(
     }),
     {
       name: STORE_KEY,
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => {
-        const s = persisted as Partial<State>
+        const s = persisted as Partial<State> & {
+          anchors?: Partial<Anchors> & { concertDate?: string }
+        }
         // v3: the real stay and the real dates (land 15 Dec, fly home 21 Dec)
         // are known now — they win over whatever an older build saved.
         if (version < 3) {
@@ -363,6 +365,22 @@ export const useTrip = create<State>()(
             )
             if (shift) s.items = s.items.map((i) => ({ ...i, day: i.day + shift }))
           }
+        }
+        // v4: the tour plays two nights, so the single concert date became a
+        // list, and Universal moved to the 16th when the flights shifted.
+        // A phone upgrading days before the trip must not lose either.
+        if (version < 4 && s.anchors) {
+          const a = s.anchors
+          if (!a.concertDates) {
+            a.concertDates = a.concertDate
+              ? [
+                  a.concertDate,
+                  ...DEFAULT_ANCHORS.concertDates.filter((d) => d !== a.concertDate),
+                ]
+              : [...DEFAULT_ANCHORS.concertDates]
+          }
+          delete a.concertDate
+          if (a.ussDate === '2026-12-18') a.ussDate = DEFAULT_ANCHORS.ussDate
         }
         return s as State
       },
