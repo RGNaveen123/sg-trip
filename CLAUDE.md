@@ -13,7 +13,7 @@ the what is in the code.
 ```bash
 npm run dev        # vite dev server
 npm run build      # tsc --noEmit, then vite build  (CI runs this)
-npm run selftest   # 94 assertions over the trip, MRT routing, settlement and AI-validation logic
+npm run selftest   # 100 assertions over the trip, MRT routing, settlement and AI-validation logic
 npm run icons      # regenerate PWA icons (pure-node PNG writer, no image deps)
 ```
 
@@ -32,9 +32,10 @@ every deploy.
 | Out | leaves Kochi night of 14 Dec, lands Singapore **06:00, 15 Dec** |
 | Back | leaves Singapore **20:20, 21 Dec** |
 | Stay | a relative's flat, Blk 205 Yishun Street 21, postal 760205. **A guest house — never call it a hotel, anywhere, including in prompts** |
-| Universal Studios | 18 Dec, full day |
-| Concert | 20 Dec, National Stadium, ~19:00, arrive 3 h early for Express entry |
-| Night Safari | wants an evening slot somewhere |
+| Universal Studios | **16 Dec**, full day |
+| Concerts | **two nights: 17 and 20 Dec**, National Stadium, ~19:00, arrive 3 h early for Express entry. `anchors.concertDates` is a list; each night gets its own locked block |
+| Night Safari | 18 Dec evening, with the Zoo and Exploria the same day |
+| Food | **never planned.** The gaps between stops are deliberate — the user picks where to eat as they go |
 | Money | budget-conscious. MRT/bus is the default; taxi is a flagged fallback for genuinely tight transitions, not a default |
 
 ---
@@ -106,7 +107,9 @@ src/
     tracking.ts      opt-in day-of geolocation
     store.ts         zustand + persist (localStorage)
     storageKey.ts    namespaces storage so the preview build can't eat live data
-  data/places.ts     ~65 curated Singapore places, incl. a Yishun set near the stay
+  data/places.ts     ~70 curated Singapore places, incl. a Yishun set near the stay
+  data/plan.ts       the booked Dec 2026 plan, keyed by calendar date, plus
+                     buildBookedPlan() — loaded from Settings, never automatic
   data/mrt.ts        137 MRT stations (OneMap positions, frozen) and line order
 scripts/
   selftest.ts        the test suite
@@ -158,6 +161,12 @@ the top end.
 `maps.app.goo.gl` link knows where it points, and a browser can't read a
 cross-origin redirect. That path is last and honest about failing; search by
 name or postal code, or tapping the map, are the reliable routes.
+
+**The booked plan is data, not an auto-plan.** `src/data/plan.ts` holds the real
+December stops keyed by *calendar date*, so they still land correctly if the
+flights shift. Settings → "Load the booked plan" adds any that are missing and
+skips what is already there. The auto-planner still exists but the user does not
+want it used for this trip.
 
 **Text wraps, it does not truncate.** A deliberate reversal. The one structural
 exception is the header title. Don't reintroduce `truncate` / `line-clamp` on

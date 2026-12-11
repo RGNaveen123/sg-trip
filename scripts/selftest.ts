@@ -57,8 +57,14 @@ ok(
   'no transfer block without a stay',
   !fixedBlocks(setup, anchors, null).some((f) => f.id === 'fx-transfer'),
 )
-ok('Universal lands on day 4', fixed.find((f) => f.id === 'fx-uss')?.day === 4)
-ok('concert lands on day 6', fixed.find((f) => f.id === 'fx-concert')?.day === 6)
+ok('Universal lands on day 2 (16 Dec)', fixed.find((f) => f.id === 'fx-uss')?.day === 2)
+ok('the first concert lands on day 3 (17 Dec)', fixed.find((f) => f.id === 'fx-concert')?.day === 3)
+ok('the second concert lands on day 6 (20 Dec)', fixed.find((f) => f.id === 'fx-concert-2')?.day === 6)
+ok('both concert nights get a block', fixed.filter((f) => f.id.startsWith('fx-concert')).length === 2)
+ok(
+  'and they are told apart by name',
+  fixed.filter((f) => f.id.startsWith('fx-concert')).every((f) => /night [12]/.test(f.name)),
+)
 ok(
   'concert starts three hours before the show',
   fixed.find((f) => f.id === 'fx-concert')?.start === '16:00',
@@ -119,7 +125,7 @@ ok('after the last train, a taxi is suggested', lateNight[1].mode === 'taxi' && 
 
 console.log('\n— free slots —')
 const slots = freeSlots(all, setup)
-ok('day 4 has no free slot before Universal opens at 09:30', !slots.some((s) => s.day === 4 && s.start < '09:30'))
+ok('the Universal day has no free slot before it opens at 09:30', !slots.some((s) => s.day === 2 && s.start < '09:30'))
 ok('day 1 never offers a slot before the plane lands', !slots.some((s) => s.day === 1 && s.start < '06:00'))
 ok('there are open slots to fill', slots.length > 0, slots.length)
 
@@ -307,21 +313,26 @@ ok(
 
 const movedFixed = fixedBlocks(moved, anchors, stay)
 ok(
-  'the concert block disappears when its date falls outside the trip',
-  !movedFixed.some((f) => f.id === 'fx-concert'),
+  'the 20 Dec concert block disappears when it falls outside the trip',
+  !movedFixed.some((f) => f.id === 'fx-concert-2'),
+)
+ok(
+  'the 17 Dec one is still inside 14-18 Dec, so it stays',
+  movedFixed.some((f) => f.id === 'fx-concert'),
 )
 const strandedNow = strandedAnchors(moved, anchors)
-ok('and that is reported rather than silent', strandedNow.some((a) => a.key === 'concertDate'))
+ok('and the stranded night is reported rather than silent', strandedNow.some((a) => a.key === 'concertDates'))
+ok('only the night that fell outside is reported', strandedNow.filter((a) => a.key === 'concertDates').length === 1)
 ok(
   'the warning is danger level, not a note',
-  tripWarnings([], moved, null, anchors).find((w) => w.id === 'stranded-concertDate')?.level ===
-    'danger',
+  tripWarnings([], moved, null, anchors).find((w) => w.id === 'stranded-concertDates-2026-12-20')
+    ?.level === 'danger',
 )
 ok(
   'Universal is still inside 14-18 Dec so it is not flagged',
   !strandedNow.some((a) => a.key === 'ussDate'),
 )
-ok('nothing is stranded on the original dates', strandedAnchors(setup, anchors).length === 0)
+ok('nothing is stranded on the real trip dates', strandedAnchors(setup, anchors).length === 0)
 ok(
   'no stranded warnings when anchors are in range',
   !tripWarnings([], setup, null, anchors).some((w) => w.id.startsWith('stranded-')),
@@ -332,7 +343,18 @@ ok(
 )
 
 const both = { ...setup, arriveISO: '2026-11-01T06:00', departISO: '2026-11-05T20:20' }
-ok('a trip in a different month strands both bookings', strandedAnchors(both, anchors).length === 2)
+ok(
+  'a trip in a different month strands Universal and both nights',
+  strandedAnchors(both, anchors).length === 3,
+)
+ok(
+  'two stranded nights get distinct warning ids, not one collapsed row',
+  new Set(
+    tripWarnings([], both, null, anchors)
+      .filter((w) => w.id.startsWith('stranded-concertDates'))
+      .map((w) => w.id),
+  ).size === 2,
+)
 
 
 console.log('\n— MRT from the Yishun stay —')

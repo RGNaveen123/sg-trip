@@ -8,6 +8,7 @@ import {
   KeyRound,
   Plus,
   RefreshCw,
+  CalendarPlus,
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
@@ -18,9 +19,18 @@ import { useTrip } from '../lib/store'
 import { STORE_KEY, IS_PREVIEW } from '../lib/storageKey'
 import { DEFAULT_PACKING } from '../lib/store'
 import { areaFor } from '../data/places'
+import { buildBookedPlan } from '../data/plan'
 import { applyUpdate, BUILD_ID, checkForUpdate, usePwa } from '../lib/pwa'
 import { MODEL, TIER_LABEL } from '../lib/ai'
-import { dateForDay, dateOf, dayCount, strandedAnchors, timeOf, ymd } from '../lib/trip'
+import {
+  dateForDay,
+  dateOf,
+  dayCount,
+  dayForDate,
+  strandedAnchors,
+  timeOf,
+  ymd,
+} from '../lib/trip'
 import { requestNotificationPermission } from '../lib/tracking'
 
 export function Settings({ toast }: { toast: (t: string) => void }) {
@@ -38,6 +48,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
   const tracking = useTrip((s) => s.tracking)
   const setTracking = useTrip((s) => s.setTracking)
   const seedPacking = useTrip((s) => s.seedPacking)
+  const rawItems = useTrip((s) => s.items)
+  const replaceItems = useTrip((s) => s.replaceItems)
 
   const pwa = usePwa()
   const [showKey, setShowKey] = useState(false)
@@ -211,22 +223,61 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
               className={`${inputCls} ${strandedKeys.has('ussDate') ? 'border-danger/60' : ''}`}
             />
           </Field>
+          <Field
+            label="Concert nights"
+            hint={
+              strandedKeys.has('concertDates')
+                ? 'One of these is outside the trip dates.'
+                : 'The tour plays more than one night. Each gets its own locked block.'
+            }
+          >
+            <div className="space-y-2">
+              {anchors.concertDates.map((d, i) => (
+                <div key={i} className="flex gap-2">
+                  <input
+                    type="date"
+                    min={firstDay}
+                    max={lastDay}
+                    value={d}
+                    onChange={(e) =>
+                      setAnchors({
+                        concertDates: anchors.concertDates.map((x, j) =>
+                          j === i ? e.target.value : x,
+                        ),
+                      })
+                    }
+                    className={`${inputCls} ${
+                      strandedKeys.has('concertDates') && !dayForDate(setup, d)
+                        ? 'border-danger/60'
+                        : ''
+                    }`}
+                  />
+                  {anchors.concertDates.length > 1 && (
+                    <button
+                      onClick={() =>
+                        setAnchors({
+                          concertDates: anchors.concertDates.filter((_, j) => j !== i),
+                        })
+                      }
+                      aria-label={`Remove concert night ${i + 1}`}
+                      className="shrink-0 px-2 text-mute-2"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <Btn
+                onClick={() =>
+                  setAnchors({ concertDates: [...anchors.concertDates, firstDay] })
+                }
+              >
+                <Plus size={13} /> Another night
+              </Btn>
+            </div>
+          </Field>
+
           <div className="grid grid-cols-2 gap-2">
-            <Field
-              label="Concert date"
-              hint={strandedKeys.has('concertDate') ? 'Outside the trip dates.' : undefined}
-            >
-              <input
-                type="date"
-                min={firstDay}
-                max={lastDay}
-                value={anchors.concertDate}
-                onChange={(e) => setAnchors({ concertDate: e.target.value })}
-                className={`${inputCls} ${
-                  strandedKeys.has('concertDate') ? 'border-danger/60' : ''
-                }`}
-              />
-            </Field>
             <Field label="Show starts">
               <input
                 type="time"
@@ -421,6 +472,31 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
           >
             Restore the default packing list
           </Btn>
+          <Btn
+            full
+            variant="gold"
+            onClick={() => {
+              const { items, added, skippedOutside, alreadyThere } = buildBookedPlan(
+                setup,
+                rawItems,
+              )
+              if (added) replaceItems([...rawItems, ...items], 'load booked plan')
+              const bits = [
+                added ? `${added} stop${added === 1 ? '' : 's'} added` : 'nothing new to add',
+                alreadyThere ? `${alreadyThere} already there` : '',
+                skippedOutside.length
+                  ? `${skippedOutside.length} outside the trip dates`
+                  : '',
+              ].filter(Boolean)
+              toast(bits.join(' · '))
+            }}
+          >
+            <CalendarPlus size={14} /> Load the booked plan
+          </Btn>
+          <p className="-mt-1 text-[11px] leading-snug text-mute-2">
+            Adds the stops for 15–21 Dec around the locked blocks. Safe to tap twice — it skips
+            anything already on the day. No food stops: those are yours to pick as you go.
+          </p>
           <Btn
             full
             onClick={() => {
